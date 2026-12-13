@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=driveclone
+Exec=driveclone
+Icon=driveclone
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false
