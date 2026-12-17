@@ -20,6 +20,10 @@ func (s *Service) List(ctx context.Context) ([]Folder, error) {
 	return s.folders.List(ctx)
 }
 
+func (s *Service) Get(ctx context.Context, id int64) (Folder, error) {
+	return s.folders.Get(ctx, id)
+}
+
 func (s *Service) Delete(ctx context.Context, id int64) error {
 	return s.folders.Delete(ctx, id)
 }

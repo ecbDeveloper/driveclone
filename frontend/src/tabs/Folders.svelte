@@ -97,7 +97,7 @@
     <AlertDialog.Header>
       <AlertDialog.Title>Remover esta pasta?</AlertDialog.Title>
       <AlertDialog.Description>
-        Para de sincronizar {removing?.localPath}. Nenhum arquivo é apagado, nem no computador nem no Drive.
+        Para de sincronizar {removing?.localPath}. Se uma sincronização desta pasta estiver em andamento, ela será cancelada. Nenhum arquivo é apagado, nem no computador nem no Drive.
       </AlertDialog.Description>
     </AlertDialog.Header>
     <AlertDialog.Footer>

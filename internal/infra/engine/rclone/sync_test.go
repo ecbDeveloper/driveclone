@@ -109,3 +109,37 @@ func TestSyncAndBisync(t *testing.T) {
 		t.Fatalf("bisync changes = %v, want a copy and a delete", paths(got2))
 	}
 }
+
+func TestForgetListings(t *testing.T) {
+	dir := t.TempDir()
+	r := &Engine{workDir: dir}
+	gone := []string{
+		"home_u_Docs_Vault..gdrive_Notes_Vault.path1.lst",
+		"home_u_Docs_Vault..gdrive_Notes_Vault.path2.lst",
+		"home_u_Docs_Vault..gdrive_Notes_Vault.path1.lst-old",
+		"home_u_Docs_Vault..gdrive_Notes_Vault.lck",
+	}
+	kept := []string{
+		"home_u_Docs_Vault..gdrive_Notes_Vault.bak.path1.lst",
+		"home_u_Docs_Other..gdrive_Other.path1.lst",
+	}
+	for _, n := range append(gone, kept...) {
+		write(t, filepath.Join(dir, n), "x")
+	}
+	if err := r.ForgetListings("/home/u/Docs/Vault/", "Notes/Vault"); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range gone {
+		if exists(filepath.Join(dir, n)) {
+			t.Errorf("%s was not deleted", n)
+		}
+	}
+	for _, n := range kept {
+		if !exists(filepath.Join(dir, n)) {
+			t.Errorf("%s was deleted", n)
+		}
+	}
+	if err := (&Engine{workDir: filepath.Join(dir, "missing")}).ForgetListings("/a", "b"); err != nil {
+		t.Errorf("missing workdir: %v", err)
+	}
+}

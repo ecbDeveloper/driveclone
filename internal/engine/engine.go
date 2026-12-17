@@ -25,6 +25,8 @@ type Engine interface {
 	ListDirs(ctx context.Context, remotePath string) ([]string, error)
 	// Only one Sync runs at a time; concurrent calls wait.
 	Sync(ctx context.Context, job Job, onChange func(synchistory.Change)) error
+	// ForgetListings deletes the bisync state kept for a pair of folders.
+	ForgetListings(localPath, remotePath string) error
 }
 
 func NeedsResync(err error) bool {

@@ -33,11 +33,13 @@ type Service struct {
 	OnUpdate func()
 	OnError  func(f folder.Folder, err error)
 
-	mu      sync.Mutex
-	states  map[int64]State
-	queue   chan request
-	cancel  context.CancelFunc
-	current context.CancelFunc
+	mu        sync.Mutex
+	states    map[int64]State
+	queue     chan request
+	cancel    context.CancelFunc
+	current   context.CancelFunc
+	currentID int64
+	done      chan struct{} // closed when the current run has returned
 }
 
 func NewService(folders folderRepository, history historyRepository, eng engine.Engine) *Service {
@@ -103,6 +105,24 @@ func (s *Service) CancelCurrent() {
 	}
 }
 
+// CancelFolder cancels the folder's sync, if it is the one running, and
+// waits until it has stopped and its history is written.
+func (s *Service) CancelFolder(folderID int64) {
+	s.mu.Lock()
+	if s.current == nil || s.currentID != folderID {
+		s.mu.Unlock()
+		return
+	}
+	cancel, done := s.current, s.done
+	s.mu.Unlock()
+	cancel()
+	<-done
+}
+
+func (s *Service) ForgetListings(f folder.Folder) error {
+	return s.eng.ForgetListings(f.LocalPath, f.RemotePath)
+}
+
 func (s *Service) enqueue(folderID int64, manual bool) {
 	s.mu.Lock()
 	if s.states[folderID] != StateIdle {
@@ -144,7 +164,19 @@ func (s *Service) worker(ctx context.Context) {
 }
 
 func (s *Service) run(ctx context.Context, req request) {
-	defer s.setState(req.folderID, StateIdle)
+	runCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	s.mu.Lock()
+	s.current, s.currentID, s.done = cancel, req.folderID, done
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.current, s.currentID, s.done = nil, 0, nil
+		s.mu.Unlock()
+		cancel()
+		close(done)
+		s.setState(req.folderID, StateIdle)
+	}()
 	// The history must still be written when the sync itself is canceled.
 	dbCtx := context.WithoutCancel(ctx)
 
@@ -160,17 +192,6 @@ func (s *Service) run(ctx context.Context, req request) {
 		return
 	}
 	s.notify()
-
-	runCtx, cancel := context.WithCancel(ctx)
-	s.mu.Lock()
-	s.current = cancel
-	s.mu.Unlock()
-	defer func() {
-		s.mu.Lock()
-		s.current = nil
-		s.mu.Unlock()
-		cancel()
-	}()
 
 	var chMu sync.Mutex
 	var changes []synchistory.Change

@@ -2,9 +2,11 @@ package rclone
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -13,6 +15,7 @@ import (
 	"github.com/ecbDeveloper/driveclone/internal/synchistory"
 
 	"github.com/rclone/rclone/cmd/bisync"
+	"github.com/rclone/rclone/cmd/bisync/bilib"
 	"github.com/rclone/rclone/fs"
 	"github.com/rclone/rclone/fs/accounting"
 	fssync "github.com/rclone/rclone/fs/sync"
@@ -79,4 +82,31 @@ func (r *Engine) syncFs(ctx context.Context, local, remote fs.Fs, job engine.Job
 		return err
 	}
 	return fmt.Errorf("direção desconhecida: %q", job.Direction)
+}
+
+func (r *Engine) ForgetListings(localPath, remotePath string) error {
+	// Same name bisync gives the session (bilib.SessionName), built without
+	// opening the remote, which would need the network.
+	session := bilib.CanonicalPath(filepath.Clean(localPath)) + ".." + bilib.CanonicalPath(remoteName+":"+remotePath)
+	entries, err := os.ReadDir(r.workDir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, e := range entries {
+		rest, ok := strings.CutPrefix(e.Name(), session)
+		if !ok {
+			continue
+		}
+		// An exact suffix check: another session can share this one as a prefix.
+		if strings.HasPrefix(rest, ".path1.lst") || strings.HasPrefix(rest, ".path2.lst") || rest == ".lck" {
+			if err := os.Remove(filepath.Join(r.workDir, e.Name())); err != nil {
+				errs = append(errs, err)
+			}
+		}
+	}
+	return errors.Join(errs...)
 }

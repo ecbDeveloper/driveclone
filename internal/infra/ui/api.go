@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"log"
 	"time"
 
 	"github.com/ecbDeveloper/driveclone/internal/account"
@@ -169,8 +170,17 @@ func (f *FoldersAPI) Save(ctx context.Context, in Folder) (int64, error) {
 }
 
 func (f *FoldersAPI) Delete(ctx context.Context, id int64) error {
+	fl, err := f.svc.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	// The sync must stop first: it would write the bisync listings back.
+	f.sync.CancelFolder(id)
 	if err := f.svc.Delete(ctx, id); err != nil {
 		return err
+	}
+	if err := f.sync.ForgetListings(fl); err != nil {
+		log.Println("apagando listagens do bisync:", err)
 	}
 	f.ui.app.Event.Emit(EventSyncUpdate)
 	return nil
