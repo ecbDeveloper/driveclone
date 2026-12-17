@@ -54,12 +54,8 @@ func (s *Service) Save(ctx context.Context, f Folder) (int64, error) {
 	if f.ID == 0 {
 		return s.folders.Create(ctx, f)
 	}
-	old, err := s.folders.Get(ctx, f.ID)
-	if err != nil {
-		return 0, err
-	}
-	// The bisync listings are only valid for the same pair of paths and direction.
-	f.BisyncReady = old.BisyncReady && old.LocalPath == f.LocalPath && old.RemotePath == f.RemotePath && old.Direction == f.Direction
+	// The repository resets the bisync state in the same statement, so a sync
+	// running meanwhile can't mark the new paths ready.
 	return f.ID, s.folders.Update(ctx, f)
 }
 

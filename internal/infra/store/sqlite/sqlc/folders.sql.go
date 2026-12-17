@@ -48,7 +48,7 @@ func (q *Queries) DeleteFolder(ctx context.Context, id int64) error {
 }
 
 const getFolder = `-- name: GetFolder :one
-SELECT id, local_path, remote_path, direction, autosync, interval_sec, bisync_ready, created_at FROM folders WHERE id = ?
+SELECT id, local_path, remote_path, direction, autosync, interval_sec, bisync_ready, created_at, bisync_gen FROM folders WHERE id = ?
 `
 
 func (q *Queries) GetFolder(ctx context.Context, id int64) (Folder, error) {
@@ -63,12 +63,22 @@ func (q *Queries) GetFolder(ctx context.Context, id int64) (Folder, error) {
 		&i.IntervalSec,
 		&i.BisyncReady,
 		&i.CreatedAt,
+		&i.BisyncGen,
 	)
 	return i, err
 }
 
+const invalidateBisync = `-- name: InvalidateBisync :exec
+UPDATE folders SET bisync_ready = 0, bisync_gen = bisync_gen + 1 WHERE id = ?
+`
+
+func (q *Queries) InvalidateBisync(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, invalidateBisync, id)
+	return err
+}
+
 const listFolders = `-- name: ListFolders :many
-SELECT id, local_path, remote_path, direction, autosync, interval_sec, bisync_ready, created_at FROM folders ORDER BY id
+SELECT id, local_path, remote_path, direction, autosync, interval_sec, bisync_ready, created_at, bisync_gen FROM folders ORDER BY id
 `
 
 func (q *Queries) ListFolders(ctx context.Context) ([]Folder, error) {
@@ -89,6 +99,7 @@ func (q *Queries) ListFolders(ctx context.Context) ([]Folder, error) {
 			&i.IntervalSec,
 			&i.BisyncReady,
 			&i.CreatedAt,
+			&i.BisyncGen,
 		); err != nil {
 			return nil, err
 		}
@@ -103,8 +114,22 @@ func (q *Queries) ListFolders(ctx context.Context) ([]Folder, error) {
 	return items, nil
 }
 
+const markBisyncReady = `-- name: MarkBisyncReady :exec
+UPDATE folders SET bisync_ready = 1 WHERE id = ? AND bisync_gen = ?
+`
+
+type MarkBisyncReadyParams struct {
+	ID        int64
+	BisyncGen int64
+}
+
+func (q *Queries) MarkBisyncReady(ctx context.Context, arg MarkBisyncReadyParams) error {
+	_, err := q.db.ExecContext(ctx, markBisyncReady, arg.ID, arg.BisyncGen)
+	return err
+}
+
 const resetBisync = `-- name: ResetBisync :exec
-UPDATE folders SET bisync_ready = 0
+UPDATE folders SET bisync_ready = 0, bisync_gen = bisync_gen + 1
 `
 
 func (q *Queries) ResetBisync(ctx context.Context) error {
@@ -112,24 +137,18 @@ func (q *Queries) ResetBisync(ctx context.Context) error {
 	return err
 }
 
-const setBisyncReady = `-- name: SetBisyncReady :exec
-UPDATE folders SET bisync_ready = ? WHERE id = ?
-`
-
-type SetBisyncReadyParams struct {
-	BisyncReady bool
-	ID          int64
-}
-
-func (q *Queries) SetBisyncReady(ctx context.Context, arg SetBisyncReadyParams) error {
-	_, err := q.db.ExecContext(ctx, setBisyncReady, arg.BisyncReady, arg.ID)
-	return err
-}
-
 const updateFolder = `-- name: UpdateFolder :exec
 UPDATE folders
-SET local_path = ?, remote_path = ?, direction = ?, autosync = ?, interval_sec = ?, bisync_ready = ?
-WHERE id = ?
+SET local_path   = ?1,
+    remote_path  = ?2,
+    direction    = ?3,
+    autosync     = ?4,
+    interval_sec = ?5,
+    bisync_ready = CASE WHEN local_path = ?1 AND remote_path = ?2 AND direction = ?3
+                        THEN bisync_ready ELSE 0 END,
+    bisync_gen   = CASE WHEN local_path = ?1 AND remote_path = ?2 AND direction = ?3
+                        THEN bisync_gen ELSE bisync_gen + 1 END
+WHERE id = ?6
 `
 
 type UpdateFolderParams struct {
@@ -138,10 +157,11 @@ type UpdateFolderParams struct {
 	Direction   string
 	Autosync    bool
 	IntervalSec int64
-	BisyncReady bool
 	ID          int64
 }
 
+// Keeps the bisync state only when the paths and the direction are unchanged;
+// the CASE reads the row as it was before this update.
 func (q *Queries) UpdateFolder(ctx context.Context, arg UpdateFolderParams) error {
 	_, err := q.db.ExecContext(ctx, updateFolder,
 		arg.LocalPath,
@@ -149,7 +169,6 @@ func (q *Queries) UpdateFolder(ctx context.Context, arg UpdateFolderParams) erro
 		arg.Direction,
 		arg.Autosync,
 		arg.IntervalSec,
-		arg.BisyncReady,
 		arg.ID,
 	)
 	return err

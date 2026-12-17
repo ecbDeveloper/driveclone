@@ -25,6 +25,7 @@ type Folder struct {
 	IntervalSec int64
 	BisyncReady bool
 	CreatedAt   int64
+	BisyncGen   int64
 }
 
 type SyncHistory struct {

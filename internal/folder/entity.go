@@ -20,4 +20,7 @@ type Folder struct {
 	AutoSync    bool
 	Interval    time.Duration
 	BisyncReady bool // a first bisync (--resync) has completed
+	// BisyncGen changes whenever the bisync listings stop being valid, so a
+	// sync that started before can't mark the folder ready.
+	BisyncGen int64
 }

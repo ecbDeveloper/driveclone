@@ -73,10 +73,11 @@ func (s *Service) run(ctx context.Context, req request) {
 
 	switch {
 	case syncErr == nil && job.Resync:
-		_ = s.folders.SetBisyncReady(dbCtx, f.ID, true)
+		// Ignored when the folder was edited or the account changed meanwhile.
+		_ = s.folders.MarkBisyncReady(dbCtx, f.ID, f.BisyncGen)
 	case engine.NeedsResync(syncErr):
 		// The next sync starts over with a resync, which never deletes files.
-		_ = s.folders.SetBisyncReady(dbCtx, f.ID, false)
+		_ = s.folders.InvalidateBisync(dbCtx, f.ID)
 	}
 	if runCtx.Err() != nil && syncErr != nil {
 		syncErr = context.Canceled

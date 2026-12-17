@@ -27,6 +27,7 @@ func toFolder(f sqlc.Folder) folder.Folder {
 		AutoSync:    f.Autosync,
 		Interval:    time.Duration(f.IntervalSec) * time.Second,
 		BisyncReady: f.BisyncReady,
+		BisyncGen:   f.BisyncGen,
 	}
 }
 
@@ -71,13 +72,16 @@ func (r *FolderRepository) Update(ctx context.Context, f folder.Folder) error {
 		Direction:   string(f.Direction),
 		Autosync:    f.AutoSync,
 		IntervalSec: int64(f.Interval / time.Second),
-		BisyncReady: f.BisyncReady,
 		ID:          f.ID,
 	})
 }
 
-func (r *FolderRepository) SetBisyncReady(ctx context.Context, id int64, ready bool) error {
-	return r.q.SetBisyncReady(ctx, sqlc.SetBisyncReadyParams{BisyncReady: ready, ID: id})
+func (r *FolderRepository) MarkBisyncReady(ctx context.Context, id, gen int64) error {
+	return r.q.MarkBisyncReady(ctx, sqlc.MarkBisyncReadyParams{ID: id, BisyncGen: gen})
+}
+
+func (r *FolderRepository) InvalidateBisync(ctx context.Context, id int64) error {
+	return r.q.InvalidateBisync(ctx, id)
 }
 
 func (r *FolderRepository) ResetBisync(ctx context.Context) error {

@@ -11,7 +11,8 @@ import (
 type folderRepository interface {
 	List(ctx context.Context) ([]folder.Folder, error)
 	Get(ctx context.Context, id int64) (folder.Folder, error)
-	SetBisyncReady(ctx context.Context, id int64, ready bool) error
+	MarkBisyncReady(ctx context.Context, id, gen int64) error
+	InvalidateBisync(ctx context.Context, id int64) error
 }
 
 type historyRepository interface {

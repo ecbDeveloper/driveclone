@@ -19,10 +19,12 @@ func NextRun(f folder.Folder, last synchistory.Entry, hasLast bool, now time.Tim
 	if !hasLast {
 		return now
 	}
+
 	base := last.FinishedAt
 	if base.IsZero() {
 		base = last.StartedAt
 	}
+
 	return base.Add(f.Interval)
 }
 
@@ -48,21 +50,26 @@ func (s *Service) checkDue(ctx context.Context) {
 	if !s.eng.Connected() {
 		return
 	}
+
 	folders, err := s.folders.List(ctx)
 	if err != nil {
 		return
 	}
+
 	now := time.Now()
 	for _, f := range folders {
 		if !f.AutoSync || s.State(f.ID) != StateIdle {
 			continue
 		}
+
 		last, err := s.history.Last(ctx, f.ID)
-		hasLast := err == nil
 		if err != nil && !errors.Is(err, synchistory.ErrNotFound) {
 			continue
 		}
-		if next := NextRun(f, last, hasLast, now); !next.After(now) {
+
+		hasLast := err == nil
+		next := NextRun(f, last, hasLast, now)
+		if !next.After(now) {
 			s.enqueue(f.ID, false)
 		}
 	}

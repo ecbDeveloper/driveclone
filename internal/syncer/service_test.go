@@ -21,7 +21,8 @@ func (f *fakeFolders) Get(_ context.Context, id int64) (folder.Folder, error) {
 	}
 	return folder.Folder{}, folder.ErrNotFound
 }
-func (f *fakeFolders) SetBisyncReady(context.Context, int64, bool) error { return nil }
+func (f *fakeFolders) MarkBisyncReady(context.Context, int64, int64) error { return nil }
+func (f *fakeFolders) InvalidateBisync(context.Context, int64) error       { return nil }
 
 type fakeHistory struct{ last map[int64]synchistory.Entry }
 

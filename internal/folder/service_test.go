@@ -67,20 +67,4 @@ func TestFolderServiceSave(t *testing.T) {
 		}
 	}
 
-	got.BisyncReady = true
-	repo.byID[id] = got
-	got.AutoSync = true
-	if _, err := svc.Save(ctx, got); err != nil {
-		t.Fatal(err)
-	}
-	if !repo.byID[id].BisyncReady {
-		t.Fatal("changing autosync must keep bisync ready")
-	}
-	got.RemotePath = "Docs2"
-	if _, err := svc.Save(ctx, got); err != nil {
-		t.Fatal(err)
-	}
-	if repo.byID[id].BisyncReady {
-		t.Fatal("changing the remote path must reset bisync")
-	}
 }
