@@ -226,7 +226,7 @@ func NextRun(f folder.Folder, last synchistory.Entry, hasLast bool) time.Time {
 }
 
 func (s *Service) scheduler(ctx context.Context) {
-	t := time.NewTicker(30 * time.Second)
+	t := time.NewTicker(time.Minute)
 	defer t.Stop()
 	for {
 		s.checkDue(ctx)
