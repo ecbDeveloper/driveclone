@@ -105,7 +105,7 @@
       {#if app.folders.length === 0}
         <div class="flex flex-col items-start gap-3 border-y py-6">
           <p class="text-sm text-muted-foreground">Nenhuma pasta configurada ainda.</p>
-          <Button size="sm" variant="outline" onclick={onAddFolder}><FolderPlusIcon /> Adicionar pasta</Button>
+          <Button size="sm" onclick={onAddFolder}><FolderPlusIcon /> Adicionar pasta</Button>
         </div>
       {:else}
         <Table.Root>

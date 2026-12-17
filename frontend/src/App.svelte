@@ -29,9 +29,9 @@
 <Tabs.Root bind:value={tab} class="flex h-screen flex-col gap-0">
   <header class="flex h-12 items-center justify-between gap-4 border-b px-6">
     <Tabs.List variant="line" class="h-full gap-4">
-      <Tabs.Trigger value="status" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent">Status</Tabs.Trigger>
-      <Tabs.Trigger value="history" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent">Histórico</Tabs.Trigger>
-      <Tabs.Trigger value="folders" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent">Pastas</Tabs.Trigger>
+      <Tabs.Trigger value="status" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent data-active:text-primary dark:data-active:text-primary after:bg-primary">Status</Tabs.Trigger>
+      <Tabs.Trigger value="history" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent data-active:text-primary dark:data-active:text-primary after:bg-primary">Histórico</Tabs.Trigger>
+      <Tabs.Trigger value="folders" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent data-active:text-primary dark:data-active:text-primary after:bg-primary">Pastas</Tabs.Trigger>
     </Tabs.List>
     <ThemeToggle />
   </header>

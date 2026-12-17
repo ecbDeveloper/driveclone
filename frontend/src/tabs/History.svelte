@@ -81,7 +81,7 @@
       {#if app.busy}
         <Button size="sm" variant="ghost" onclick={() => SyncAPI.Cancel()}><CircleStopIcon /> Cancelar sincronização</Button>
       {/if}
-      <Button size="sm" variant="outline" disabled={!canSync} onclick={syncNow}>
+      <Button size="sm" disabled={!canSync} onclick={syncNow}>
         <RefreshCwIcon /> Sincronizar agora
       </Button>
     </div>

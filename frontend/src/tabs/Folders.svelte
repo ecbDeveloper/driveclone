@@ -37,7 +37,7 @@
     <h2 class="text-sm font-medium">
       Pastas sincronizadas <span class="font-normal text-muted-foreground">{app.folders.length}</span>
     </h2>
-    <Button size="sm" variant="outline" onclick={onAdd}><PlusIcon /> Adicionar pasta</Button>
+    <Button size="sm" onclick={onAdd}><PlusIcon /> Adicionar pasta</Button>
   </div>
 
   <div class="min-h-0 flex-1 overflow-auto">
@@ -66,6 +66,7 @@
               <Button
                 variant="ghost"
                 size="sm"
+                class="text-primary hover:text-primary"
                 disabled={!app.connected || s.state !== FolderState.FolderIdle}
                 onclick={() => SyncAPI.SyncNow(f.id)}
               >
