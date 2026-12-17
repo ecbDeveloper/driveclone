@@ -1,3 +1,5 @@
+// Package folder manages the configured pairs of a local folder and a
+// folder in the drive.
 package folder
 
 import (
@@ -24,10 +26,16 @@ func (s *Service) Get(ctx context.Context, id int64) (Folder, error) {
 	return s.folders.Get(ctx, id)
 }
 
+// Delete removes the folder from the database only. It does not stop its
+// sync or touch any file; the caller cancels the sync first.
 func (s *Service) Delete(ctx context.Context, id int64) error {
 	return s.folders.Delete(ctx, id)
 }
 
+// Save creates the folder when its ID is 0, else updates it, and returns
+// its ID. It cleans the paths, applies the default interval and rejects
+// folders that overlap another one. Changing the paths or the direction
+// makes the next bidirectional sync start over with a resync.
 func (s *Service) Save(ctx context.Context, f Folder) (int64, error) {
 	f.LocalPath = filepath.Clean(strings.TrimSpace(f.LocalPath))
 	f.RemotePath = strings.Trim(strings.TrimSpace(f.RemotePath), "/")
@@ -55,6 +63,8 @@ func (s *Service) Save(ctx context.Context, f Folder) (int64, error) {
 	return f.ID, s.folders.Update(ctx, f)
 }
 
+// validateFolder requires an absolute local path and a folder inside the
+// drive (never the whole drive), neither overlapping another folder's.
 func validateFolder(f Folder, existing []Folder) error {
 	if f.LocalPath == "" || f.LocalPath == "." || !filepath.IsAbs(f.LocalPath) {
 		return errors.New("escolha uma pasta local (caminho completo)")
@@ -76,6 +86,7 @@ func validateFolder(f Folder, existing []Folder) error {
 	return nil
 }
 
+// overlaps reports whether one path is the other or contains it.
 func overlaps(a, b string) bool {
 	a, b = filepath.Clean(a)+string(filepath.Separator), filepath.Clean(b)+string(filepath.Separator)
 	return strings.HasPrefix(a, b) || strings.HasPrefix(b, a)

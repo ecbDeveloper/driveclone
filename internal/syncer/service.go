@@ -1,3 +1,5 @@
+// Package syncer decides when each folder syncs and runs the syncs,
+// one at a time, recording each run in the sync history.
 package syncer
 
 import (
@@ -12,6 +14,8 @@ import (
 	"github.com/ecbDeveloper/driveclone/internal/synchistory"
 )
 
+// State is where a folder is in the sync queue. Idle also covers folders
+// the service has never seen.
 type State int
 
 const (
@@ -25,6 +29,9 @@ type request struct {
 	manual   bool
 }
 
+// Service owns the sync queue. A single worker goroutine runs the queued
+// syncs in order, and a scheduler goroutine queues the folders whose
+// auto-sync is due.
 type Service struct {
 	folders folderRepository
 	history historyRepository
@@ -42,6 +49,7 @@ type Service struct {
 	done      chan struct{} // closed when the current run has returned
 }
 
+// NewService creates the service stopped; call Start to run it.
 func NewService(folders folderRepository, history historyRepository, eng engine.Engine) *Service {
 	return &Service{
 		folders: folders,
@@ -52,6 +60,8 @@ func NewService(folders folderRepository, history historyRepository, eng engine.
 	}
 }
 
+// Start launches the worker and the scheduler. The scheduler checks the
+// folders right away, then every minute.
 func (s *Service) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
@@ -59,6 +69,8 @@ func (s *Service) Start() {
 	go s.scheduler(ctx)
 }
 
+// Stop stops the worker and the scheduler and cancels the running sync.
+// It does not wait for them to return.
 func (s *Service) Stop() {
 	if s.cancel != nil {
 		s.cancel()
@@ -71,6 +83,7 @@ func (s *Service) State(folderID int64) State {
 	return s.states[folderID]
 }
 
+// Busy reports whether any folder is queued or running.
 func (s *Service) Busy() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -82,8 +95,12 @@ func (s *Service) Busy() bool {
 	return false
 }
 
+// SyncNow queues the folder as a manual sync. It does nothing if the
+// folder is already queued or running.
 func (s *Service) SyncNow(folderID int64) { s.enqueue(folderID, true) }
 
+// SyncAll queues every folder as a manual sync, skipping those already
+// queued or running.
 func (s *Service) SyncAll() {
 	folders, err := s.folders.List(context.Background())
 	if err != nil {
@@ -95,8 +112,13 @@ func (s *Service) SyncAll() {
 	}
 }
 
+// Kick checks in the background, right now, for folders whose auto-sync
+// is due, instead of waiting for the next scheduler tick. Call it after a
+// folder is created or changed.
 func (s *Service) Kick() { go s.checkDue(context.Background()) }
 
+// CancelCurrent cancels whatever sync is running, without waiting for it
+// to stop. Queued folders stay queued.
 func (s *Service) CancelCurrent() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -119,10 +141,15 @@ func (s *Service) CancelFolder(folderID int64) {
 	<-done
 }
 
+// ForgetListings deletes the bisync state of the folder's pair of paths.
+// Call CancelFolder first, or a running sync may write it back.
 func (s *Service) ForgetListings(f folder.Folder) error {
 	return s.eng.ForgetListings(f.LocalPath, f.RemotePath)
 }
 
+// enqueue marks the folder queued and hands it to the worker. It does
+// nothing if the folder is already queued or running, so a folder is
+// never in the queue twice.
 func (s *Service) enqueue(folderID int64, manual bool) {
 	s.mu.Lock()
 	if s.states[folderID] != StateIdle {
@@ -135,6 +162,8 @@ func (s *Service) enqueue(folderID int64, manual bool) {
 	s.notify()
 }
 
+// setState records the folder's state and tells the UI. Idle removes the
+// folder from the map.
 func (s *Service) setState(folderID int64, st State) {
 	s.mu.Lock()
 	if st == StateIdle {
@@ -146,6 +175,7 @@ func (s *Service) setState(folderID int64, st State) {
 	s.notify()
 }
 
+// notify tells the UI that some folder's state changed.
 func (s *Service) notify() {
 	if s.OnUpdate != nil {
 		s.OnUpdate()
