@@ -4,14 +4,11 @@ package syncer
 
 import (
 	"context"
-	"errors"
 	"log"
 	"sync"
-	"time"
 
 	"github.com/ecbDeveloper/driveclone/internal/engine"
 	"github.com/ecbDeveloper/driveclone/internal/folder"
-	"github.com/ecbDeveloper/driveclone/internal/synchistory"
 )
 
 // State is where a folder is in the sync queue. Idle also covers folders
@@ -179,136 +176,5 @@ func (s *Service) setState(folderID int64, st State) {
 func (s *Service) notify() {
 	if s.OnUpdate != nil {
 		s.OnUpdate()
-	}
-}
-
-func (s *Service) worker(ctx context.Context) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case req := <-s.queue:
-			s.run(ctx, req)
-		}
-	}
-}
-
-func (s *Service) run(ctx context.Context, req request) {
-	runCtx, cancel := context.WithCancel(ctx)
-	done := make(chan struct{})
-	s.mu.Lock()
-	s.current, s.currentID, s.done = cancel, req.folderID, done
-	s.mu.Unlock()
-	defer func() {
-		s.mu.Lock()
-		s.current, s.currentID, s.done = nil, 0, nil
-		s.mu.Unlock()
-		cancel()
-		close(done)
-		s.setState(req.folderID, StateIdle)
-	}()
-	// The history must still be written when the sync itself is canceled.
-	dbCtx := context.WithoutCancel(ctx)
-
-	f, err := s.folders.Get(dbCtx, req.folderID)
-	if err != nil {
-		return // the folder was deleted while queued
-	}
-	s.setState(f.ID, StateRunning)
-
-	entryID, err := s.history.Start(dbCtx, f.ID, req.manual, time.Now())
-	if err != nil {
-		log.Println("registrando sincronização:", err)
-		return
-	}
-	s.notify()
-
-	var chMu sync.Mutex
-	var changes []synchistory.Change
-	job := engine.Job{
-		LocalPath:  f.LocalPath,
-		RemotePath: f.RemotePath,
-		Direction:  f.Direction,
-		Resync:     f.Direction == folder.Bidirectional && !f.BisyncReady,
-	}
-	syncErr := s.eng.Sync(runCtx, job, func(c synchistory.Change) {
-		chMu.Lock()
-		changes = append(changes, c)
-		chMu.Unlock()
-	})
-
-	switch {
-	case syncErr == nil && job.Resync:
-		_ = s.folders.SetBisyncReady(dbCtx, f.ID, true)
-	case engine.NeedsResync(syncErr):
-		// The next sync starts over with a resync, which never deletes files.
-		_ = s.folders.SetBisyncReady(dbCtx, f.ID, false)
-	}
-	if runCtx.Err() != nil && syncErr != nil {
-		syncErr = context.Canceled
-	}
-
-	status, msg := synchistory.StatusOK, ""
-	if syncErr != nil {
-		status, msg = synchistory.StatusError, syncErr.Error()
-	}
-	chMu.Lock()
-	defer chMu.Unlock()
-	if err := s.history.Finish(dbCtx, entryID, time.Now(), status, msg, changes); err != nil {
-		log.Println("salvando histórico:", err)
-	}
-	if syncErr != nil && s.OnError != nil {
-		s.OnError(f, syncErr)
-	}
-}
-
-func NextRun(f folder.Folder, last synchistory.Entry, hasLast bool, now time.Time) time.Time {
-	if !f.AutoSync {
-		return time.Time{}
-	}
-	if !hasLast {
-		return now
-	}
-	base := last.FinishedAt
-	if base.IsZero() {
-		base = last.StartedAt
-	}
-	return base.Add(f.Interval)
-}
-
-func (s *Service) scheduler(ctx context.Context) {
-	t := time.NewTicker(time.Minute)
-	defer t.Stop()
-	for {
-		s.checkDue(ctx)
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-	}
-}
-
-func (s *Service) checkDue(ctx context.Context) {
-	if !s.eng.Connected() {
-		return
-	}
-	folders, err := s.folders.List(ctx)
-	if err != nil {
-		return
-	}
-	now := time.Now()
-	for _, f := range folders {
-		if !f.AutoSync || s.State(f.ID) != StateIdle {
-			continue
-		}
-		last, err := s.history.Last(ctx, f.ID)
-		hasLast := err == nil
-		if err != nil && !errors.Is(err, synchistory.ErrNotFound) {
-			continue
-		}
-		if next := NextRun(f, last, hasLast, now); !next.After(now) {
-			s.enqueue(f.ID, false)
-		}
 	}
 }
