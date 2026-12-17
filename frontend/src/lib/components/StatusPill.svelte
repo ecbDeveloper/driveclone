@@ -5,15 +5,15 @@
   let { tone, label }: { tone: Tone; label: string } = $props();
 
   const color: Record<Tone, string> = {
-    running: "text-info",
-    queued: "text-warning",
-    ok: "text-success",
-    error: "text-destructive",
-    none: "text-muted-foreground",
+    running: "bg-info",
+    queued: "bg-warning",
+    ok: "bg-success",
+    error: "bg-destructive",
+    none: "bg-muted-foreground/50",
   };
 </script>
 
-<span class={cn("inline-flex items-center gap-1.5 font-medium whitespace-nowrap", color[tone])}>
-  <span class={cn("size-2 rounded-full bg-current", tone === "running" && "animate-pulse")}></span>
+<span class={cn("inline-flex items-center gap-2 whitespace-nowrap", tone === "error" && "text-destructive")}>
+  <span class={cn("size-1.5 rounded-full", color[tone], tone === "running" && "animate-pulse")}></span>
   {label}
 </span>

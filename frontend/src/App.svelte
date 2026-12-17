@@ -5,9 +5,6 @@
   import { Toaster } from "$lib/components/ui/sonner";
   import ThemeToggle from "$lib/components/ThemeToggle.svelte";
   import FolderDialog from "$lib/components/FolderDialog.svelte";
-  import InfoIcon from "@lucide/svelte/icons/info";
-  import HistoryIcon from "@lucide/svelte/icons/history";
-  import FolderIcon from "@lucide/svelte/icons/folder";
   import Status from "./tabs/Status.svelte";
   import History from "./tabs/History.svelte";
   import Folders from "./tabs/Folders.svelte";
@@ -30,11 +27,11 @@
 <Toaster richColors position="bottom-right" />
 
 <Tabs.Root bind:value={tab} class="flex h-screen flex-col gap-0">
-  <header class="flex items-center justify-between gap-4 border-b px-6 py-3">
-    <Tabs.List>
-      <Tabs.Trigger value="status"><InfoIcon /> Status</Tabs.Trigger>
-      <Tabs.Trigger value="history"><HistoryIcon /> Histórico</Tabs.Trigger>
-      <Tabs.Trigger value="folders"><FolderIcon /> Pastas</Tabs.Trigger>
+  <header class="flex h-12 items-center justify-between gap-4 border-b px-6">
+    <Tabs.List variant="line" class="h-full gap-4">
+      <Tabs.Trigger value="status" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent">Status</Tabs.Trigger>
+      <Tabs.Trigger value="history" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent">Histórico</Tabs.Trigger>
+      <Tabs.Trigger value="folders" class="flex-none px-0 data-active:border-transparent dark:data-active:border-transparent dark:data-active:bg-transparent">Pastas</Tabs.Trigger>
     </Tabs.List>
     <ThemeToggle />
   </header>

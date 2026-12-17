@@ -1,5 +1,4 @@
 <script lang="ts">
-  import * as Card from "$lib/components/ui/card";
   import * as Table from "$lib/components/ui/table";
   import * as Select from "$lib/components/ui/select";
   import { Button } from "$lib/components/ui/button";
@@ -8,7 +7,7 @@
   import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
   import CircleStopIcon from "@lucide/svelte/icons/circle-stop";
   import { toast } from "svelte-sonner";
-  import { Action, HistoryAPI, SyncAPI, errorMessage, type Change, type Entry } from "$lib/api";
+  import { Action, FolderState, HistoryAPI, SyncAPI, errorMessage, type Change, type Entry } from "$lib/api";
   import { actionLabel, entryTone, fmtDur, fmtTime, toneLabel } from "$lib/format";
   import { app } from "$lib/state.svelte";
 
@@ -18,6 +17,13 @@
   let changes = $state<Change[]>([]);
 
   let names = $derived(new Map(app.folders.map((s) => [s.folder.id, s.folder.localPath])));
+  // A folder that is queued or running would ignore another request.
+  let canSync = $derived.by(() => {
+    if (!app.connected || app.folders.length === 0) return false;
+    if (filter === "0") return !app.busy;
+    const s = app.folders.find((s) => s.folder.id === Number(filter));
+    return s?.state === FolderState.FolderIdle;
+  });
   let filterLabel = $derived(filter === "0" ? "Todas as pastas" : (names.get(Number(filter)) ?? "Todas as pastas"));
 
   $effect(() => {
@@ -62,7 +68,7 @@
     <div class="flex items-center gap-2">
       <span class="text-sm text-muted-foreground">Pasta:</span>
       <Select.Root type="single" bind:value={filter}>
-        <Select.Trigger class="w-64"><span class="truncate">{filterLabel}</span></Select.Trigger>
+        <Select.Trigger size="sm" class="w-64"><span class="truncate">{filterLabel}</span></Select.Trigger>
         <Select.Content>
           <Select.Item value="0" label="Todas as pastas" />
           {#each app.folders as s (s.folder.id)}
@@ -73,17 +79,16 @@
     </div>
     <div class="flex gap-2">
       {#if app.busy}
-        <Button variant="outline" onclick={() => SyncAPI.Cancel()}><CircleStopIcon /> Cancelar sincronização</Button>
+        <Button size="sm" variant="ghost" onclick={() => SyncAPI.Cancel()}><CircleStopIcon /> Cancelar sincronização</Button>
       {/if}
-      <Button disabled={app.folders.length === 0 || !app.connected} onclick={syncNow}>
+      <Button size="sm" variant="outline" disabled={!canSync} onclick={syncNow}>
         <RefreshCwIcon /> Sincronizar agora
       </Button>
     </div>
   </div>
 
   <div class="grid min-h-0 flex-1 grid-rows-[3fr_2fr] gap-4">
-    <Card.Root class="min-h-0 py-0">
-      <div class="h-full overflow-auto">
+    <div class="min-h-0 overflow-auto border-y [scrollbar-gutter:stable]">
         {#if entries.length === 0}
           <p class="p-6 text-center text-muted-foreground">Nenhuma sincronização registrada.</p>
         {:else}
@@ -119,19 +124,20 @@
             </Table.Body>
           </Table.Root>
         {/if}
-      </div>
-    </Card.Root>
+    </div>
 
-    <Card.Root class="min-h-0 gap-3">
-      <Card.Header>
-        <Card.Title class="text-base">
-          {selected ? `Alterações (${changes.length})` : "Selecione uma sincronização para ver o que foi alterado"}
-        </Card.Title>
-        {#if selected?.error}
-          <Card.Description class="text-destructive">{selected.error}</Card.Description>
+    <section class="flex min-h-0 flex-col gap-2">
+      <h2 class="text-sm font-medium">
+        {#if selected}
+          Alterações <span class="font-normal text-muted-foreground">{changes.length}</span>
+        {:else}
+          <span class="font-normal text-muted-foreground">Selecione uma sincronização para ver o que foi alterado</span>
         {/if}
-      </Card.Header>
-      <Card.Content class="min-h-0 flex-1">
+      </h2>
+      {#if selected?.error}
+        <p class="text-sm text-destructive">{selected.error}</p>
+      {/if}
+      <div class="min-h-0 flex-1">
         <ScrollArea class="h-full">
           {#if selected && changes.length === 0}
             <p class="text-sm text-muted-foreground">Nenhum arquivo alterado.</p>
@@ -156,7 +162,7 @@
             {/each}
           </ul>
         </ScrollArea>
-      </Card.Content>
-    </Card.Root>
+      </div>
+    </section>
   </div>
 </div>

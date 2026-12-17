@@ -3,30 +3,33 @@
   import MonitorIcon from "@lucide/svelte/icons/monitor";
   import SunIcon from "@lucide/svelte/icons/sun";
   import MoonIcon from "@lucide/svelte/icons/moon";
-  import { cn } from "$lib/utils";
+  import * as Select from "$lib/components/ui/select";
 
   const options = [
-    { value: "system", label: "Tema do sistema", icon: MonitorIcon, pick: resetMode },
-    { value: "light", label: "Tema claro", icon: SunIcon, pick: () => setMode("light") },
-    { value: "dark", label: "Tema escuro", icon: MoonIcon, pick: () => setMode("dark") },
+    { value: "system", label: "Sistema", icon: MonitorIcon },
+    { value: "light", label: "Claro", icon: SunIcon },
+    { value: "dark", label: "Escuro", icon: MoonIcon },
   ] as const;
+
+  let cur = $derived(options.find((o) => o.value === userPrefersMode.current) ?? options[0]);
+
+  function pick(v: string) {
+    if (v === "system") resetMode();
+    else setMode(v as "light" | "dark");
+  }
 </script>
 
-<div class="inline-flex items-center rounded-md border bg-muted p-0.5" role="radiogroup" aria-label="Tema">
-  {#each options as o (o.value)}
-    <button
-      type="button"
-      role="radio"
-      aria-checked={userPrefersMode.current === o.value}
-      title={o.label}
-      aria-label={o.label}
-      onclick={o.pick}
-      class={cn(
-        "inline-flex size-7 items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:text-foreground",
-        userPrefersMode.current === o.value && "bg-background text-foreground shadow-sm",
-      )}
-    >
-      <o.icon class="size-4" />
-    </button>
-  {/each}
-</div>
+<Select.Root type="single" bind:value={() => cur.value, pick}>
+  <Select.Trigger size="sm" class="border-none bg-transparent text-muted-foreground shadow-none hover:bg-muted hover:text-foreground dark:bg-transparent dark:hover:bg-muted" aria-label="Tema">
+    <cur.icon class="size-4" />
+    {cur.label}
+  </Select.Trigger>
+  <Select.Content align="end">
+    {#each options as o (o.value)}
+      <Select.Item value={o.value} label={o.label}>
+        <o.icon class="size-4" />
+        {o.label}
+      </Select.Item>
+    {/each}
+  </Select.Content>
+</Select.Root>

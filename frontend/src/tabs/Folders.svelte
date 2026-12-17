@@ -1,5 +1,4 @@
 <script lang="ts">
-  import * as Card from "$lib/components/ui/card";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Button } from "$lib/components/ui/button";
   import StatusPill from "$lib/components/StatusPill.svelte";
@@ -33,66 +32,62 @@
   }
 </script>
 
-<div class="flex h-full min-h-0 flex-col gap-4">
+<div class="flex h-full min-h-0 flex-col gap-3">
   <div class="flex items-center justify-between">
-    <p class="text-sm text-muted-foreground">
-      {app.folders.length === 1 ? "1 pasta" : `${app.folders.length} pastas`}
-    </p>
-    <Button onclick={onAdd}><PlusIcon /> Adicionar pasta</Button>
+    <h2 class="text-sm font-medium">
+      Pastas sincronizadas <span class="font-normal text-muted-foreground">{app.folders.length}</span>
+    </h2>
+    <Button size="sm" variant="outline" onclick={onAdd}><PlusIcon /> Adicionar pasta</Button>
   </div>
 
   <div class="min-h-0 flex-1 overflow-auto">
     {#if app.folders.length === 0}
-      <Card.Root>
-        <Card.Content class="py-10 text-center text-muted-foreground">
-          Nenhuma pasta ainda. Clique em “Adicionar pasta” para escolher uma pasta local e uma pasta do Google Drive.
-        </Card.Content>
-      </Card.Root>
+      <p class="border-y py-10 text-center text-sm text-muted-foreground">
+        Nenhuma pasta ainda. Use “Adicionar pasta” para ligar uma pasta do computador a uma pasta do Drive.
+      </p>
     {:else}
-      <div class="grid gap-3">
+      <ul class="divide-y border-y">
         {#each app.folders as s (s.folder.id)}
           {@const f = s.folder}
           {@const tone = folderTone(s)}
-          <Card.Root class="py-4">
-            <Card.Content class="flex items-center gap-4">
-              <div class="min-w-0 flex-1 space-y-1">
-                <p class="truncate font-medium">
-                  {f.localPath}
-                  <span class="px-1 text-muted-foreground">{arrow[f.direction]}</span>
-                  {fmtRemote(f.remotePath)}
-                </p>
-                <p class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                  <span>{directionLabel[f.direction]}</span>
-                  <span>{f.autoSync ? `automático a cada ${fmtInterval(f.intervalMinutes)}` : "automático desligado"}</span>
-                  <StatusPill {tone} label={toneLabel[tone]} />
-                </p>
-              </div>
-              <div class="flex shrink-0 gap-1">
-                <Button
-                  variant="outline"
-                  disabled={!app.connected || s.state !== FolderState.FolderIdle}
-                  onclick={() => SyncAPI.SyncNow(f.id)}
-                >
-                  <RefreshCwIcon /> Sincronizar
-                </Button>
-                <Button variant="ghost" size="icon" aria-label="Editar" title="Editar" onclick={() => onEdit(f)}>
-                  <PencilIcon />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Remover"
-                  title="Remover"
-                  class="hover:text-destructive"
-                  onclick={() => (removing = f)}
-                >
-                  <Trash2Icon />
-                </Button>
-              </div>
-            </Card.Content>
-          </Card.Root>
+          <li class="flex items-center gap-6 py-3">
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium" title={f.localPath}>{f.localPath}</p>
+              <p class="truncate text-sm text-muted-foreground">
+                {arrow[f.direction]} {fmtRemote(f.remotePath)}
+                <span class="px-1">·</span>{directionLabel[f.direction]}
+                <span class="px-1">·</span>{f.autoSync ? `a cada ${fmtInterval(f.intervalMinutes)}` : "manual"}
+              </p>
+            </div>
+            <div class="w-40 shrink-0 text-sm" title={tone === "error" ? s.last?.error : undefined}>
+              <StatusPill {tone} label={toneLabel[tone]} />
+            </div>
+            <div class="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!app.connected || s.state !== FolderState.FolderIdle}
+                onclick={() => SyncAPI.SyncNow(f.id)}
+              >
+                <RefreshCwIcon /> Sincronizar
+              </Button>
+              <Button variant="ghost" size="icon-sm" aria-label="Editar" title="Editar" onclick={() => onEdit(f)}>
+                <PencilIcon />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Remover"
+                title="Remover"
+                class="text-muted-foreground hover:text-destructive"
+                onclick={() => (removing = f)}
+              >
+                <Trash2Icon />
+              </Button>
+            </div>
+          </li>
         {/each}
-      </div>
+      </ul>
     {/if}
   </div>
 </div>
