@@ -103,6 +103,10 @@ func (r *SyncHistoryRepository) Last(ctx context.Context, folderID int64) (synch
 	return toEntry(row), nil
 }
 
+func (r *SyncHistoryRepository) HasSucceeded(ctx context.Context, folderID int64) (bool, error) {
+	return r.q.HasEntryWithStatus(ctx, sqlc.HasEntryWithStatusParams{FolderID: folderID, Status: string(synchistory.StatusOK)})
+}
+
 func (r *SyncHistoryRepository) List(ctx context.Context, folderID int64, limit int) ([]synchistory.Entry, error) {
 	var rows []sqlc.SyncHistory
 	var err error

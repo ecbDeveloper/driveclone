@@ -74,6 +74,22 @@ func (q *Queries) FinishEntry(ctx context.Context, arg FinishEntryParams) error 
 	return err
 }
 
+const hasEntryWithStatus = `-- name: HasEntryWithStatus :one
+SELECT EXISTS(SELECT 1 FROM sync_history WHERE folder_id = ? AND status = ?)
+`
+
+type HasEntryWithStatusParams struct {
+	FolderID int64
+	Status   string
+}
+
+func (q *Queries) HasEntryWithStatus(ctx context.Context, arg HasEntryWithStatusParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, hasEntryWithStatus, arg.FolderID, arg.Status)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const lastEntry = `-- name: LastEntry :one
 SELECT id, folder_id, manual, started_at, finished_at, status, error, changes FROM sync_history WHERE folder_id = ? ORDER BY started_at DESC, id DESC LIMIT 1
 `

@@ -18,3 +18,6 @@ SELECT * FROM sync_history ORDER BY started_at DESC, id DESC LIMIT ?;
 
 -- name: ListEntriesByFolder :many
 SELECT * FROM sync_history WHERE folder_id = ? ORDER BY started_at DESC, id DESC LIMIT ?;
+
+-- name: HasEntryWithStatus :one
+SELECT EXISTS(SELECT 1 FROM sync_history WHERE folder_id = ? AND status = ?);

@@ -90,6 +90,8 @@ type FolderStatus struct {
 	State     FolderState `json:"state"`
 	Last      *Entry      `json:"last"`
 	NextRunAt int64       `json:"nextRunAt"`
+	// The first sync (or a bisync resync) compares or copies everything, so it is slow.
+	FirstSync bool `json:"firstSync"`
 }
 
 type AccountAPI struct {
@@ -250,6 +252,11 @@ func (s *SyncAPI) Overview(ctx context.Context) ([]FolderStatus, error) {
 			st.Last = &e
 		}
 		st.NextRunAt = ms(syncer.NextRun(f, last, ok))
+		succeeded, err := s.history.HasSucceeded(ctx, f.ID)
+		if err != nil {
+			return nil, err
+		}
+		st.FirstSync = !succeeded || (f.Direction == folder.Bidirectional && !f.BisyncReady)
 		out = append(out, st)
 	}
 	return out, nil

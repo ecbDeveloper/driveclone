@@ -26,6 +26,10 @@ func (s *Service) Changes(ctx context.Context, entryID int64) ([]Change, error) 
 	return s.history.Changes(ctx, entryID)
 }
 
+func (s *Service) HasSucceeded(ctx context.Context, folderID int64) (bool, error) {
+	return s.history.HasSucceeded(ctx, folderID)
+}
+
 func (s *Service) Last(ctx context.Context, folderID int64) (Entry, bool, error) {
 	e, err := s.history.Last(ctx, folderID)
 	if errors.Is(err, ErrNotFound) {
