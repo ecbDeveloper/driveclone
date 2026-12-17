@@ -211,12 +211,12 @@ func (s *Service) run(ctx context.Context, req request) {
 	}
 }
 
-func NextRun(f folder.Folder, last synchistory.Entry, hasLast bool) time.Time {
+func NextRun(f folder.Folder, last synchistory.Entry, hasLast bool, now time.Time) time.Time {
 	if !f.AutoSync {
 		return time.Time{}
 	}
 	if !hasLast {
-		return time.Now()
+		return now
 	}
 	base := last.FinishedAt
 	if base.IsZero() {
@@ -256,7 +256,7 @@ func (s *Service) checkDue(ctx context.Context) {
 		if err != nil && !errors.Is(err, synchistory.ErrNotFound) {
 			continue
 		}
-		if next := NextRun(f, last, hasLast); !next.After(now) {
+		if next := NextRun(f, last, hasLast, now); !next.After(now) {
 			s.enqueue(f.ID, false)
 		}
 	}

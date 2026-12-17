@@ -251,7 +251,7 @@ func (s *SyncAPI) Overview(ctx context.Context) ([]FolderStatus, error) {
 			e := toEntry(last)
 			st.Last = &e
 		}
-		st.NextRunAt = ms(syncer.NextRun(f, last, ok))
+		st.NextRunAt = ms(syncer.NextRun(f, last, ok, time.Now()))
 		succeeded, err := s.history.HasSucceeded(ctx, f.ID)
 		if err != nil {
 			return nil, err
