@@ -72,10 +72,10 @@ func (r *SyncHistoryRepository) Finish(ctx context.Context, id int64, at time.Ti
 	}
 	for _, c := range changes {
 		err := q.CreateChange(ctx, sqlc.CreateChangeParams{
-			EntryID: id,
-			Action:  string(c.Action),
-			Path:    c.Path,
-			Detail:  c.Detail,
+			SyncID: id,
+			Action: string(c.Action),
+			Path:   c.Path,
+			Detail: c.Detail,
 		})
 		if err != nil {
 			return err

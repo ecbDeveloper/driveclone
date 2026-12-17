@@ -10,19 +10,19 @@ import (
 )
 
 const createChange = `-- name: CreateChange :exec
-INSERT INTO changes (entry_id, action, path, detail) VALUES (?, ?, ?, ?)
+INSERT INTO changes (sync_id, action, path, detail) VALUES (?, ?, ?, ?)
 `
 
 type CreateChangeParams struct {
-	EntryID int64
-	Action  string
-	Path    string
-	Detail  string
+	SyncID int64
+	Action string
+	Path   string
+	Detail string
 }
 
 func (q *Queries) CreateChange(ctx context.Context, arg CreateChangeParams) error {
 	_, err := q.db.ExecContext(ctx, createChange,
-		arg.EntryID,
+		arg.SyncID,
 		arg.Action,
 		arg.Path,
 		arg.Detail,
@@ -31,7 +31,7 @@ func (q *Queries) CreateChange(ctx context.Context, arg CreateChangeParams) erro
 }
 
 const listChanges = `-- name: ListChanges :many
-SELECT action, path, detail FROM changes WHERE entry_id = ? ORDER BY id
+SELECT action, path, detail FROM changes WHERE sync_id = ? ORDER BY id
 `
 
 type ListChangesRow struct {
@@ -40,8 +40,8 @@ type ListChangesRow struct {
 	Detail string
 }
 
-func (q *Queries) ListChanges(ctx context.Context, entryID int64) ([]ListChangesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listChanges, entryID)
+func (q *Queries) ListChanges(ctx context.Context, syncID int64) ([]ListChangesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listChanges, syncID)
 	if err != nil {
 		return nil, err
 	}

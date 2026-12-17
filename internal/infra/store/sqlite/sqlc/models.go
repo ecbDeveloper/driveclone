@@ -9,11 +9,11 @@ import (
 )
 
 type Change struct {
-	ID      int64
-	EntryID int64
-	Action  string
-	Path    string
-	Detail  string
+	ID     int64
+	SyncID int64
+	Action string
+	Path   string
+	Detail string
 }
 
 type Folder struct {
