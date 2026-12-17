@@ -11,7 +11,7 @@
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import RemoteBrowser from "./RemoteBrowser.svelte";
   import { Direction, FoldersAPI, errorMessage, type Folder } from "$lib/api";
-  import { directionHelp, directionLabel, fmtInterval, intervals } from "$lib/format";
+  import { directionHelp, directionLabel, directionWarning, fmtInterval, intervals } from "$lib/format";
   import { app } from "$lib/state.svelte";
 
   let { open = $bindable(false), folder }: { open?: boolean; folder: Folder | null } = $props();
@@ -111,15 +111,17 @@
             </div>
           {/each}
         </RadioGroup.Root>
-        <p
-          class={[
-            "flex items-start gap-2 text-sm",
-            direction === Direction.Bidirectional ? "text-muted-foreground" : "text-warning",
-          ]}
-        >
-          {#if direction !== Direction.Bidirectional}<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" />{/if}
-          {directionHelp[direction]}
-        </p>
+        {#if directionWarning[direction]}
+          <div class="mt-2 flex items-start gap-2.5 rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm">
+            <TriangleAlertIcon class="mt-0.5 size-4 shrink-0 text-warning" />
+            <div class="grid gap-0.5">
+              <p class="font-medium text-warning">{directionWarning[direction]}</p>
+              <p class="text-muted-foreground">{directionHelp[direction]}</p>
+            </div>
+          </div>
+        {:else}
+          <p class="mt-2 text-sm text-muted-foreground">{directionHelp[direction]}</p>
+        {/if}
       </div>
 
       <div class="flex flex-wrap items-center gap-3">

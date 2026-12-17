@@ -10,9 +10,15 @@ export const directionHelp: Record<string, string> = {
   [Direction.Bidirectional]:
     "Mudanças dos dois lados são aplicadas no outro, inclusive exclusões.",
   [Direction.Upload]:
-    "O Drive vira uma cópia da pasta local: arquivos que só existem no Drive são apagados de lá.",
+    "O Drive vira uma cópia da pasta local: o que só existir lá será removido.",
   [Direction.Download]:
-    "A pasta local vira uma cópia do Drive: arquivos que só existem localmente são apagados.",
+    "A pasta local vira uma cópia do Drive: o que só existir no computador será removido.",
+};
+
+/** Headline of the warning box; directions without an entry show no warning. */
+export const directionWarning: Record<string, string> = {
+  [Direction.Upload]: "Arquivos podem ser apagados no Drive",
+  [Direction.Download]: "Arquivos podem ser apagados no computador",
 };
 
 export const actionLabel: Record<string, string> = {
