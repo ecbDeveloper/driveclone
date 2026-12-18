@@ -34,25 +34,25 @@ func toChange(level slog.Level, msg, object, objectType string) (synchistory.Cha
 		return synchistory.Change{}, false
 
 	case strings.Contains(msg, "Copied ("):
-		a := synchistory.Downloaded
+		action := synchistory.Downloaded
 		if isLocal {
-			a = synchistory.Uploaded
+			action = synchistory.Uploaded
 		}
-		return synchistory.Change{Action: a, Path: object, Detail: msg}, true
+		return synchistory.Change{Action: action, Path: object, Detail: msg}, true
 
 	case strings.HasPrefix(msg, "Deleted"):
-		a := synchistory.DeletedRemote
+		action := synchistory.DeletedRemote
 		if isLocal {
-			a = synchistory.DeletedLocal
+			action = synchistory.DeletedLocal
 		}
-		return synchistory.Change{Action: a, Path: object}, true
+		return synchistory.Change{Action: action, Path: object}, true
 
 	case strings.HasPrefix(msg, "Moved (server-side)"):
-		a := synchistory.RenamedRemote
+		action := synchistory.RenamedRemote
 		if isLocal {
-			a = synchistory.RenamedLocal
+			action = synchistory.RenamedLocal
 		}
-		return synchistory.Change{Action: a, Path: object, Detail: strings.TrimPrefix(msg, "Moved (server-side) ")}, true
+		return synchistory.Change{Action: action, Path: object, Detail: strings.TrimPrefix(msg, "Moved (server-side) ")}, true
 	}
 
 	return synchistory.Change{}, false
